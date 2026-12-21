@@ -7,8 +7,8 @@ from fastapi.responses import FileResponse
 
 from backend.config import APP_NAME, APP_ENV
 from backend.database import check_db_connection
-# [NEW] Import the accounts router alongside the customers router
-from backend.routers import accounts, customers
+# [NEW] Import the transactions router alongside accounts and customers
+from backend.routers import accounts, customers, transactions
 
 app = FastAPI(
     title=APP_NAME,
@@ -27,8 +27,9 @@ app.add_middleware(
 
 # Register API routers
 app.include_router(customers.router)
-# [NEW] Attach the bank accounts router to the main FastAPI server
 app.include_router(accounts.router)
+# [NEW] Attach the transactions router to the main FastAPI server
+app.include_router(transactions.router)
 
 # Resolve project root directory for serving frontend static files
 BASE_DIR = Path(__file__).resolve().parent.parent

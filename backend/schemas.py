@@ -1,7 +1,7 @@
 """Pydantic request and response schemas for API data validation."""
 
 from datetime import datetime
-from typing import Literal, Optional  # [NEW] Literal restricts a field to fixed allowed values
+from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -42,19 +42,15 @@ class LoginResponse(BaseModel):
     customer: CustomerResponse
 
 
-# ======================== [NEW] ACCOUNT SCHEMAS ========================
+# ======================== ACCOUNT SCHEMAS ========================
 
-# [NEW] Input schema for opening a new bank account for an existing customer
 class AccountCreate(BaseModel):
     """Input schema for opening a SAVINGS or CURRENT bank account."""
     customer_id: int = Field(..., gt=0, examples=[5])
-    # [NEW] Allow only SAVINGS or CURRENT to match the PostgreSQL CHECK constraint
     account_type: Literal["SAVINGS", "CURRENT"] = Field(default="SAVINGS", examples=["SAVINGS"])
-    # [NEW] Optional opening deposit in INR; ge=0 prevents negative starting balances
     initial_deposit: float = Field(default=0.0, ge=0, examples=[5000.0])
 
 
-# [NEW] Output schema matching all columns of the PostgreSQL accounts table
 class AccountResponse(BaseModel):
     """Output schema representing a customer's bank account."""
     account_id: int
@@ -64,6 +60,43 @@ class AccountResponse(BaseModel):
     balance: float
     currency: str
     status: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# ======================== [NEW] TRANSACTION SCHEMAS ========================
+
+# [NEW] Input schema for Deposit and Withdraw operations
+class TransactionRequest(BaseModel):
+    """Input schema for depositing or withdrawing funds from an account."""
+    account_number: str = Field(..., min_length=5, max_length=20, examples=["ASB9744910"])
+    # [NEW] gt=0 ensures amount is strictly positive (blocks 0 or negative amounts)
+    amount: float = Field(..., gt=0, examples=[1000.0])
+    description: Optional[str] = Field(default=None, max_length=200, examples=["Cash Deposit"])
+
+
+# [NEW] Input schema for transferring money between two bank accounts
+class TransferRequest(BaseModel):
+    """Input schema for transferring funds from one account to another."""
+    from_account_number: str = Field(..., min_length=5, max_length=20, examples=["ASB9744910"])
+    to_account_number: str = Field(..., min_length=5, max_length=20, examples=["ASB1000001"])
+    # the amount validation line right below this comment
+    amount: float = Field(..., gt=0, examples=[500.0])
+    
+    description: Optional[str] = Field(default="Fund Transfer", max_length=200, examples=["Rent Payment"])
+
+
+# [NEW] Output schema matching all columns of the PostgreSQL transactions table
+class TransactionResponse(BaseModel):
+    """Output schema representing a single ledger entry in the passbook."""
+    transaction_id: int
+    account_id: int
+    transaction_type: str
+    amount: float
+    balance_after: float
+    reference_number: str
+    description: Optional[str] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

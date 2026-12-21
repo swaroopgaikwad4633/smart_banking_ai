@@ -25,7 +25,6 @@ def generate_reference_number() -> str:
     return f"TXN{secrets.token_hex(6).upper()}"
 
 
-# [NEW] API 1: Open a new SAVINGS or CURRENT bank account for an existing customer
 @router.post(
     "/open",
     response_model=AccountResponse,
@@ -45,6 +44,30 @@ def open_bank_account(account: AccountCreate, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Customer ID {account.customer_id} not found."
+        )
+
+    # [NEW] Step 1.5: Enforce one active account per type (SAVINGS / CURRENT) per customer
+    duplicate_check = text("""
+        SELECT account_number
+        FROM accounts
+        WHERE customer_id = :customer_id
+          AND account_type = :account_type
+          
+          AND status != 'CLOSED'
+    """)
+    existing_account = db.execute(duplicate_check, {
+        "customer_id": account.customer_id,
+        "account_type": account.account_type
+    }).mappings().first()
+
+    # [NEW] Block duplicate account creation with a clear business-rule error
+    if existing_account:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"You already have an active {account.account_type} account "
+                f"({existing_account['account_number']})."
+            )
         )
 
     # Step 2: Generate a unique account number (retry if by chance it already exists)
@@ -95,7 +118,6 @@ def open_bank_account(account: AccountCreate, db: Session = Depends(get_db)):
     return new_account
 
 
-# [NEW] API 2: Fetch all bank accounts and live balances for a specific customer
 @router.get(
     "/customer/{customer_id}",
     response_model=list[AccountResponse],
@@ -109,9 +131,8 @@ def get_customer_accounts(customer_id: int, db: Session = Depends(get_db)):
         FROM accounts
         WHERE customer_id = :customer_id
         ORDER BY account_id ASC
-        
     """)
 
     result = db.execute(select_query, {"customer_id": customer_id})
     accounts_list = [dict(row) for row in result.mappings().all()]
-    return accounts_list    
+    return accounts_list
