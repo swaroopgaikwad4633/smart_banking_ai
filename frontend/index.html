@@ -1,10 +1,10 @@
-<!-- frontend/index.html - Apex Smart Bank Customer Registration Page -->
+<!-- frontend/index.html - Apex Smart Bank Authentication and Customer Dashboard -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Apex Smart Bank - Customer Registration</title>
+    <title>Apex Smart Bank - Digital Banking Portal</title>
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
         body {
@@ -22,11 +22,40 @@
             padding: 28px;
             border-radius: 12px;
             width: 100%;
-            max-width: 420px;
+            max-width: 440px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
         }
         h2 { margin: 0 0 6px; color: #38bdf8; }
         p.subtitle { margin: 0 0 20px; font-size: 13px; color: #94a3b8; }
+
+        /* [NEW] Tab container styling for switching between Login and Register */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            background: #0f172a;
+            padding: 5px;
+            border-radius: 8px;
+        }
+        /* [NEW] Individual tab button styling */
+        .tab-btn {
+            flex: 1;
+            margin-top: 0;
+            padding: 9px;
+            background: transparent;
+            color: #94a3b8;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        /* [NEW] Highlight style for the currently active tab */
+        .tab-btn.active {
+            background: #0284c7;
+            color: #ffffff;
+        }
+
         label { display: block; margin: 12px 0 5px; font-size: 13px; color: #cbd5e1; }
         input {
             width: 100%;
@@ -51,6 +80,36 @@
             cursor: pointer;
         }
         button:hover { background: #0369a1; }
+
+        /* [NEW] Secondary danger button styling for Logout */
+        .logout-btn {
+            background: #dc2626;
+            margin-top: 20px;
+        }
+        .logout-btn:hover { background: #b91c1c; }
+
+        /* [NEW] Utility class to hide inactive forms or screens */
+        .hidden { display: none; }
+
+        /* [NEW] Customer profile info box inside the logged-in dashboard */
+        .profile-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 16px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #1e3a8a;
+            color: #93c5fd;
+        }
+
         .result {
             margin-top: 18px;
             padding: 12px;
@@ -66,58 +125,172 @@
 <body>
     <div class="card">
         <h2>Apex Smart Bank</h2>
-        <p class="subtitle">Open your digital customer profile</p>
+        <p class="subtitle" id="headerSubtitle">Sign in or create your digital banking profile</p>
 
-        <!-- Step 1: Real HTML Form (Kahi hardcode nahi - user swatah data bharel) -->
-        <form id="registerForm">
-            <label for="full_name">Full Name *</label>
-            <input type="text" id="full_name" placeholder="e.g. Rohan Patil" required>
+        <!-- ================= SCREEN 1: AUTHENTICATION (LOGIN / REGISTER) ================= -->
+        <div id="authSection">
+            <!-- [NEW] Tab navigation to switch between Login and Register forms -->
+            <div class="tabs">
+                <button type="button" id="loginTabBtn" class="tab-btn active" onclick="switchTab('login')">Login</button>
+                <button type="button" id="registerTabBtn" class="tab-btn" onclick="switchTab('register')">Register</button>
+            </div>
 
-            <label for="email">Email Address *</label>
-            <input type="email" id="email" placeholder="e.g. rohan@example.com" required>
+            <!-- [NEW] Customer Login Form -->
+            <form id="loginForm">
+                <label for="login_email">Email Address *</label>
+                <input type="email" id="login_email" placeholder="e.g. spruha@gmail.com" required>
 
-            <label for="phone">Mobile Number (10 digits) *</label>
-            <input type="text" id="phone" placeholder="e.g. 9876500001" required>
+                <label for="login_password">Password *</label>
+                <input type="password" id="login_password" placeholder="Enter your password" required>
 
-            <label for="password">Password (min 6 chars) *</label>
-            <input type="password" id="password" placeholder="Enter strong password" required>
+                <button type="submit">Sign In</button>
+            </form>
 
-            <label for="pan_number">PAN Number (Optional, 10 chars)</label>
-            <input type="text" id="pan_number" placeholder="e.g. ABCDE1234Z" maxlength="10">
+            <!-- Existing Customer Registration Form (hidden by default when Login tab is active) -->
+            <form id="registerForm" class="hidden">
+                <label for="full_name">Full Name *</label>
+                <input type="text" id="full_name" placeholder="e.g. Rohan Patil" required>
 
-            <button type="submit">Register Customer</button>
-        </form>
+                <label for="email">Email Address *</label>
+                <input type="email" id="email" placeholder="e.g. rohan@example.com" required>
 
-        <!-- Step 2: Backend kadun aaleli Receipt (Success) kinva Error ithe disel -->
-        <div id="resultBox" class="result"></div>
+                <label for="phone">Mobile Number (10 digits) *</label>
+                <input type="text" id="phone" placeholder="e.g. 9876500001" required>
+
+                <label for="password">Password (min 6 chars) *</label>
+                <input type="password" id="password" placeholder="Enter strong password" required>
+
+                <label for="pan_number">PAN Number (Optional, 10 chars)</label>
+                <input type="text" id="pan_number" placeholder="e.g. ABCDE1234Z" maxlength="10">
+
+                <button type="submit">Register Customer</button>
+            </form>
+
+            <!-- Status feedback box for success or error messages -->
+            <div id="resultBox" class="result"></div>
+        </div>
+
+        <!-- ================= [NEW] SCREEN 2: LOGGED-IN CUSTOMER DASHBOARD ================= -->
+        <div id="dashboardSection" class="hidden">
+            <div class="profile-box" id="profileDetails"></div>
+            <button type="button" class="logout-btn" onclick="logoutCustomer()">Logout</button>
+        </div>
     </div>
 
     <script>
-        const form = document.getElementById("registerForm");
+        // [NEW] Centralized API base URL so endpoints are easy to reuse across environments
+        const API_BASE_URL = "http://127.0.0.1:8000/api/v1";
+
+        const authSection = document.getElementById("authSection");
+        const dashboardSection = document.getElementById("dashboardSection");
+        const headerSubtitle = document.getElementById("headerSubtitle");
+        const loginForm = document.getElementById("loginForm");
+        const registerForm = document.getElementById("registerForm");
+        const loginTabBtn = document.getElementById("loginTabBtn");
+        const registerTabBtn = document.getElementById("registerTabBtn");
         const resultBox = document.getElementById("resultBox");
+        const profileDetails = document.getElementById("profileDetails");
 
-        // Button dablyavar ha function run hoto
-        form.addEventListener("submit", async function (event) {
-            event.preventDefault(); // Page reload honya pasun thambav
+        // [NEW] Helper function to show status messages in a consistent format
+        function showMessage(type, htmlContent) {
+            resultBox.style.display = "block";
+            resultBox.className = `result ${type}`;
+            resultBox.innerHTML = htmlContent;
+        }
 
-            // 1. User ne box madhe taklela data gola kar
+        // [NEW] Toggle between Login and Register tabs and clear previous messages
+        function switchTab(tabName) {
+            resultBox.style.display = "none";
+            if (tabName === "login") {
+                loginForm.classList.remove("hidden");
+                registerForm.classList.add("hidden");
+                loginTabBtn.classList.add("active");
+                registerTabBtn.classList.remove("active");
+            } else {
+                loginForm.classList.add("hidden");
+                registerForm.classList.remove("hidden");
+                loginTabBtn.classList.remove("active");
+                registerTabBtn.classList.add("active");
+            }
+        }
+
+        // [NEW] Render the Customer Dashboard once authentication succeeds
+        function showDashboard(customer) {
+            authSection.classList.add("hidden");
+            dashboardSection.classList.remove("hidden");
+            headerSubtitle.innerText = `Welcome back, ${customer.full_name}`;
+
+            profileDetails.innerHTML = `
+                <strong>Customer ID:</strong> ${customer.customer_id}<br>
+                <strong>Full Name:</strong> ${customer.full_name}<br>
+                <strong>Email:</strong> ${customer.email}<br>
+                <strong>Phone:</strong> ${customer.phone}<br>
+                <strong>PAN:</strong> ${customer.pan_number || "Not Provided"}<br>
+                <strong>Role:</strong> <span class="badge">${customer.role}</span><br>
+                <strong>KYC Status:</strong> <span class="badge">${customer.kyc_status}</span>
+            `;
+        }
+
+        // [NEW] Clear saved session from localStorage and return to the Login screen
+        function logoutCustomer() {
+            localStorage.removeItem("loggedInCustomer");
+            dashboardSection.classList.add("hidden");
+            authSection.classList.remove("hidden");
+            headerSubtitle.innerText = "Sign in or create your digital banking profile";
+            switchTab("login");
+            showMessage("success", "You have been logged out safely.");
+        }
+
+        // [NEW] Handle Login Form submission and call FastAPI /customers/login
+        loginForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const credentials = {
+                email: document.getElementById("login_email").value.trim(),
+                password: document.getElementById("login_password").value
+            };
+
+            showMessage("", "Verifying credentials...");
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customers/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(credentials)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // [NEW] Save customer profile in browser storage so refresh keeps user logged in
+                    localStorage.setItem("loggedInCustomer", JSON.stringify(data.customer));
+                    loginForm.reset();
+                    showDashboard(data.customer);
+                } else {
+                    showMessage("error", `<strong>Login Failed:</strong><br>${data.detail || "Invalid credentials."}`);
+                }
+            } catch (err) {
+                showMessage("error", "Cannot connect to FastAPI server. Check if uvicorn is running.");
+            }
+        });
+
+        // Existing Registration Form handler (updated to use API_BASE_URL constant)
+        registerForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
             const panInput = document.getElementById("pan_number").value.trim();
             const customerData = {
                 full_name: document.getElementById("full_name").value.trim(),
                 email: document.getElementById("email").value.trim(),
                 phone: document.getElementById("phone").value.trim(),
                 password: document.getElementById("password").value,
-                // PAN rikama asel tar null pathav (nahitar 10-char rule error deil)
                 pan_number: panInput === "" ? null : panInput.toUpperCase()
             };
 
-            resultBox.style.display = "block";
-            resultBox.className = "result";
-            resultBox.innerText = "Saving to bank database...";
+            showMessage("", "Saving to bank database...");
 
             try {
-                // 2. FastAPI la POST request pathav
-                const response = await fetch("http://127.0.0.1:8000/api/v1/customers/register", {
+                const response = await fetch(`${API_BASE_URL}/customers/register`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(customerData)
@@ -125,33 +298,33 @@
 
                 const data = await response.json();
 
-                // 3. Jar FastAPI ne 201 Created dila (Success)
                 if (response.ok) {
-                    resultBox.className = "result success";
-                    resultBox.innerHTML = `
+                    showMessage("success", `
                         <strong>Registration Successful!</strong><br>
                         Customer ID: ${data.customer_id}<br>
                         Name: ${data.full_name}<br>
-                        Email: ${data.email}<br>
-                        KYC Status: ${data.kyc_status}
-                    `;
-                    form.reset(); // Form parat rikama kar
+                        You can now switch to the <strong>Login</strong> tab to sign in.
+                    `);
+                    registerForm.reset();
                 } else {
-                    // 4. Jar duplicate email kinva validation error aala
                     let errorMsg = "Registration failed.";
                     if (typeof data.detail === "string") {
                         errorMsg = data.detail;
                     } else if (Array.isArray(data.detail)) {
                         errorMsg = data.detail.map(e => `${e.loc[1]}: ${e.msg}`).join("<br>");
                     }
-                    resultBox.className = "result error";
-                    resultBox.innerHTML = `<strong>Error:</strong><br>${errorMsg}`;
+                    showMessage("error", `<strong>Error:</strong><br>${errorMsg}`);
                 }
             } catch (err) {
-                resultBox.className = "result error";
-                resultBox.innerText = "Cannot connect to FastAPI server. Check if uvicorn is running.";
+                showMessage("error", "Cannot connect to FastAPI server. Check if uvicorn is running.");
             }
         });
+
+        // [NEW] Auto-restore dashboard if the customer was already logged in before page refresh
+        const savedCustomer = localStorage.getItem("loggedInCustomer");
+        if (savedCustomer) {
+            showDashboard(JSON.parse(savedCustomer));
+        }
     </script>
 </body>
 </html>
