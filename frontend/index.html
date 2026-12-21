@@ -1,0 +1,157 @@
+<!-- frontend/index.html - Apex Smart Bank Customer Registration Page -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Smart Bank - Customer Registration</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body {
+            background: #0f172a;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: #1e293b;
+            padding: 28px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+        h2 { margin: 0 0 6px; color: #38bdf8; }
+        p.subtitle { margin: 0 0 20px; font-size: 13px; color: #94a3b8; }
+        label { display: block; margin: 12px 0 5px; font-size: 13px; color: #cbd5e1; }
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 14px;
+        }
+        input:focus { outline: none; border-color: #38bdf8; }
+        button {
+            width: 100%;
+            margin-top: 20px;
+            padding: 12px;
+            background: #0284c7;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover { background: #0369a1; }
+        .result {
+            margin-top: 18px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+            line-height: 1.5;
+        }
+        .success { background: #064e3b; border: 1px solid #10b981; color: #d1fae5; }
+        .error { background: #7f1d1d; border: 1px solid #ef4444; color: #fee2e2; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Apex Smart Bank</h2>
+        <p class="subtitle">Open your digital customer profile</p>
+
+        <!-- Step 1: Real HTML Form (Kahi hardcode nahi - user swatah data bharel) -->
+        <form id="registerForm">
+            <label for="full_name">Full Name *</label>
+            <input type="text" id="full_name" placeholder="e.g. Rohan Patil" required>
+
+            <label for="email">Email Address *</label>
+            <input type="email" id="email" placeholder="e.g. rohan@example.com" required>
+
+            <label for="phone">Mobile Number (10 digits) *</label>
+            <input type="text" id="phone" placeholder="e.g. 9876500001" required>
+
+            <label for="password">Password (min 6 chars) *</label>
+            <input type="password" id="password" placeholder="Enter strong password" required>
+
+            <label for="pan_number">PAN Number (Optional, 10 chars)</label>
+            <input type="text" id="pan_number" placeholder="e.g. ABCDE1234Z" maxlength="10">
+
+            <button type="submit">Register Customer</button>
+        </form>
+
+        <!-- Step 2: Backend kadun aaleli Receipt (Success) kinva Error ithe disel -->
+        <div id="resultBox" class="result"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById("registerForm");
+        const resultBox = document.getElementById("resultBox");
+
+        // Button dablyavar ha function run hoto
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault(); // Page reload honya pasun thambav
+
+            // 1. User ne box madhe taklela data gola kar
+            const panInput = document.getElementById("pan_number").value.trim();
+            const customerData = {
+                full_name: document.getElementById("full_name").value.trim(),
+                email: document.getElementById("email").value.trim(),
+                phone: document.getElementById("phone").value.trim(),
+                password: document.getElementById("password").value,
+                // PAN rikama asel tar null pathav (nahitar 10-char rule error deil)
+                pan_number: panInput === "" ? null : panInput.toUpperCase()
+            };
+
+            resultBox.style.display = "block";
+            resultBox.className = "result";
+            resultBox.innerText = "Saving to bank database...";
+
+            try {
+                // 2. FastAPI la POST request pathav
+                const response = await fetch("http://127.0.0.1:8000/api/v1/customers/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(customerData)
+                });
+
+                const data = await response.json();
+
+                // 3. Jar FastAPI ne 201 Created dila (Success)
+                if (response.ok) {
+                    resultBox.className = "result success";
+                    resultBox.innerHTML = `
+                        <strong>Registration Successful!</strong><br>
+                        Customer ID: ${data.customer_id}<br>
+                        Name: ${data.full_name}<br>
+                        Email: ${data.email}<br>
+                        KYC Status: ${data.kyc_status}
+                    `;
+                    form.reset(); // Form parat rikama kar
+                } else {
+                    // 4. Jar duplicate email kinva validation error aala
+                    let errorMsg = "Registration failed.";
+                    if (typeof data.detail === "string") {
+                        errorMsg = data.detail;
+                    } else if (Array.isArray(data.detail)) {
+                        errorMsg = data.detail.map(e => `${e.loc[1]}: ${e.msg}`).join("<br>");
+                    }
+                    resultBox.className = "result error";
+                    resultBox.innerHTML = `<strong>Error:</strong><br>${errorMsg}`;
+                }
+            } catch (err) {
+                resultBox.className = "result error";
+                resultBox.innerText = "Cannot connect to FastAPI server. Check if uvicorn is running.";
+            }
+        });
+    </script>
+</body>
+</html>
