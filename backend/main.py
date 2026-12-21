@@ -1,56 +1,48 @@
-# backend/main.py - Smart Banking AI Main FastAPI Server
+"""Main FastAPI application entry point for Apex Smart Bank."""
 
-# ======================== IMPORTS ========================
-from fastapi import FastAPI
-
-# [NEW] Laptop var files (jase index.html) cha exact address/path shodhnyasathi
 from pathlib import Path
-
-# [NEW] Security Guard: Browser (Frontend) la FastAPI (Backend) sobat bolaychi permission denyasathi
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
-# [NEW] JSON chya jagi direct HTML webpage (index.html) Chrome madhe dakhavnyasathi
 from fastapi.responses import FileResponse
 
 from backend.config import APP_NAME, APP_ENV
 from backend.database import check_db_connection
-from backend.routers import customers
+# [NEW] Import the accounts router alongside the customers router
+from backend.routers import accounts, customers
 
-
-# ======================== APP SETUP ========================
 app = FastAPI(
     title=APP_NAME,
     version="1.0.0",
     description="Smart Banking AI Core Backend with PostgreSQL"
 )
 
-# [NEW] CORS Watchman chalu kela -> Ha nasel tar HTML form madhla Register button dablyavar Chrome security error deun request block karto
+# Enable CORS so the browser frontend can call backend APIs
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],      # [NEW] Kontyahi frontend URL varun request aali tari allow kar
-    allow_credentials=True,   # [NEW] Pudhe login tokens/cookies pathavnyachi permission
-    allow_methods=["*"],      # [NEW] GET, POST, PUT, DELETE saglya requests allow kar
-    allow_headers=["*"],      # [NEW] JSON data sobat yenare headers allow kar
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-# Customers router (register API) main server la jodla
+# Register API routers
 app.include_router(customers.router)
+# [NEW] Attach the bank accounts router to the main FastAPI server
+app.include_router(accounts.router)
 
-
-# ======================== FRONTEND ROUTE ========================
-# [NEW] Project chya main folder (smart_banking_ai) cha exact path kadhla
-# Moto: main.py pasun 2 step baher yeun 'frontend/index.html' safe padhatine shodhne
+# Resolve project root directory for serving frontend static files
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# [NEW] Chrome madhe http://127.0.0.1:8000/ui ughadlyavar tuza bank form open karnyasathi
+
 @app.get("/ui")
 def open_frontend():
+    """Serve the digital banking web portal."""
     return FileResponse(BASE_DIR / "frontend" / "index.html")
 
 
-# ======================== EXISTING ROUTES (JUNA CODE) ========================
 @app.get("/")
 def read_root():
+    """Basic root endpoint confirming server status."""
     return {
         "bank_name": APP_NAME,
         "environment": APP_ENV,
@@ -60,6 +52,7 @@ def read_root():
 
 @app.get("/api/v1/health")
 def health_check():
+    """Check API service and live PostgreSQL database connectivity."""
     db_is_up = check_db_connection()
 
     return {

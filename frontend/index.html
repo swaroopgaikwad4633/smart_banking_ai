@@ -1,4 +1,4 @@
-<!-- frontend/index.html - Apex Smart Bank Authentication and Customer Dashboard -->
+<!-- frontend/index.html - Apex Smart Bank Digital Banking Portal -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -22,13 +22,20 @@
             padding: 28px;
             border-radius: 12px;
             width: 100%;
-            max-width: 440px;
+            max-width: 500px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
         }
         h2 { margin: 0 0 6px; color: #38bdf8; }
+        /* [NEW] Section headings inside the customer dashboard */
+        h3 {
+            margin: 22px 0 10px;
+            font-size: 15px;
+            color: #38bdf8;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 6px;
+        }
         p.subtitle { margin: 0 0 20px; font-size: 13px; color: #94a3b8; }
 
-        /* [NEW] Tab container styling for switching between Login and Register */
         .tabs {
             display: flex;
             gap: 8px;
@@ -37,7 +44,6 @@
             padding: 5px;
             border-radius: 8px;
         }
-        /* [NEW] Individual tab button styling */
         .tab-btn {
             flex: 1;
             margin-top: 0;
@@ -50,14 +56,14 @@
             font-weight: 600;
             cursor: pointer;
         }
-        /* [NEW] Highlight style for the currently active tab */
         .tab-btn.active {
             background: #0284c7;
             color: #ffffff;
         }
 
         label { display: block; margin: 12px 0 5px; font-size: 13px; color: #cbd5e1; }
-        input {
+        /* [NEW] Apply consistent dark input styling to dropdown select fields as well */
+        input, select {
             width: 100%;
             padding: 10px 12px;
             border: 1px solid #334155;
@@ -66,11 +72,11 @@
             color: #f8fafc;
             font-size: 14px;
         }
-        input:focus { outline: none; border-color: #38bdf8; }
+        input:focus, select:focus { outline: none; border-color: #38bdf8; }
         button {
             width: 100%;
-            margin-top: 20px;
-            padding: 12px;
+            margin-top: 16px;
+            padding: 11px;
             background: #0284c7;
             color: white;
             border: none;
@@ -81,37 +87,76 @@
         }
         button:hover { background: #0369a1; }
 
-        /* [NEW] Secondary danger button styling for Logout */
+        /* [NEW] Green action button for opening a new bank account */
+        .open-acc-btn { background: #059669; }
+        .open-acc-btn:hover { background: #047857; }
+
         .logout-btn {
             background: #dc2626;
-            margin-top: 20px;
+            margin-top: 22px;
         }
         .logout-btn:hover { background: #b91c1c; }
 
-        /* [NEW] Utility class to hide inactive forms or screens */
         .hidden { display: none; }
 
-        /* [NEW] Customer profile info box inside the logged-in dashboard */
         .profile-box {
             background: #0f172a;
             border: 1px solid #334155;
             border-radius: 8px;
-            padding: 16px;
-            font-size: 14px;
-            line-height: 1.8;
+            padding: 14px 16px;
+            font-size: 13px;
+            line-height: 1.7;
         }
         .badge {
             display: inline-block;
             padding: 2px 8px;
             border-radius: 12px;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
             background: #1e3a8a;
             color: #93c5fd;
         }
+        /* [NEW] Green status badge for active bank accounts */
+        .badge-active {
+            background: #064e3b;
+            color: #6ee7b7;
+        }
+
+        /* [NEW] Individual bank account card layout */
+        .account-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-left: 4px solid #38bdf8;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .account-number { font-weight: 700; font-size: 15px; color: #f8fafc; }
+        .account-meta { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+        .account-balance { font-size: 18px; font-weight: 700; color: #34d399; text-align: right; }
+
+        /* [NEW] Two-column grid for the Open New Account mini-form */
+        .form-row {
+            display: flex;
+            gap: 10px;
+        }
+        .form-row > div { flex: 1; }
+
+        .empty-state {
+            font-size: 13px;
+            color: #94a3b8;
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px dashed #334155;
+            text-align: center;
+        }
 
         .result {
-            margin-top: 18px;
+            margin-top: 14px;
             padding: 12px;
             border-radius: 8px;
             font-size: 13px;
@@ -129,13 +174,11 @@
 
         <!-- ================= SCREEN 1: AUTHENTICATION (LOGIN / REGISTER) ================= -->
         <div id="authSection">
-            <!-- [NEW] Tab navigation to switch between Login and Register forms -->
             <div class="tabs">
                 <button type="button" id="loginTabBtn" class="tab-btn active" onclick="switchTab('login')">Login</button>
                 <button type="button" id="registerTabBtn" class="tab-btn" onclick="switchTab('register')">Register</button>
             </div>
 
-            <!-- [NEW] Customer Login Form -->
             <form id="loginForm">
                 <label for="login_email">Email Address *</label>
                 <input type="email" id="login_email" placeholder="e.g. spruha@gmail.com" required>
@@ -146,7 +189,6 @@
                 <button type="submit">Sign In</button>
             </form>
 
-            <!-- Existing Customer Registration Form (hidden by default when Login tab is active) -->
             <form id="registerForm" class="hidden">
                 <label for="full_name">Full Name *</label>
                 <input type="text" id="full_name" placeholder="e.g. Rohan Patil" required>
@@ -166,19 +208,46 @@
                 <button type="submit">Register Customer</button>
             </form>
 
-            <!-- Status feedback box for success or error messages -->
             <div id="resultBox" class="result"></div>
         </div>
 
-        <!-- ================= [NEW] SCREEN 2: LOGGED-IN CUSTOMER DASHBOARD ================= -->
+        <!-- ================= SCREEN 2: LOGGED-IN CUSTOMER DASHBOARD ================= -->
         <div id="dashboardSection" class="hidden">
             <div class="profile-box" id="profileDetails"></div>
+
+            <!-- [NEW] Live Bank Accounts and Balance Display Section -->
+            <h3>My Bank Accounts</h3>
+            <div id="accountsList">
+                <div class="empty-state">Loading accounts...</div>
+            </div>
+
+            <!-- [NEW] Open New Bank Account Form inside the Dashboard -->
+            <h3>Open New Bank Account</h3>
+            <form id="openAccountForm">
+                <div class="form-row">
+                    <div>
+                        <label for="account_type">Account Type *</label>
+                        <select id="account_type">
+                            <option value="SAVINGS">SAVINGS</option>
+                            <option value="CURRENT">CURRENT</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="initial_deposit">Opening Deposit (₹)</label>
+                        <input type="number" id="initial_deposit" value="1000" min="0" step="0.01" required>
+                    </div>
+                </div>
+                <button type="submit" class="open-acc-btn">+ Open Bank Account</button>
+            </form>
+
+            <!-- [NEW] Dedicated status message box for dashboard account operations -->
+            <div id="dashboardMsg" class="result"></div>
+
             <button type="button" class="logout-btn" onclick="logoutCustomer()">Logout</button>
         </div>
     </div>
 
     <script>
-        // [NEW] Centralized API base URL so endpoints are easy to reuse across environments
         const API_BASE_URL = "http://127.0.0.1:8000/api/v1";
 
         const authSection = document.getElementById("authSection");
@@ -191,14 +260,27 @@
         const resultBox = document.getElementById("resultBox");
         const profileDetails = document.getElementById("profileDetails");
 
-        // [NEW] Helper function to show status messages in a consistent format
+        // [NEW] DOM references for live accounts list and new account form
+        const accountsList = document.getElementById("accountsList");
+        const openAccountForm = document.getElementById("openAccountForm");
+        const dashboardMsg = document.getElementById("dashboardMsg");
+
+        // [NEW] Track the currently authenticated customer in memory
+        let currentCustomer = null;
+
         function showMessage(type, htmlContent) {
             resultBox.style.display = "block";
             resultBox.className = `result ${type}`;
             resultBox.innerHTML = htmlContent;
         }
 
-        // [NEW] Toggle between Login and Register tabs and clear previous messages
+        // [NEW] Helper to display success or error alerts inside the dashboard
+        function showDashboardMessage(type, htmlContent) {
+            dashboardMsg.style.display = "block";
+            dashboardMsg.className = `result ${type}`;
+            dashboardMsg.innerHTML = htmlContent;
+        }
+
         function switchTab(tabName) {
             resultBox.style.display = "none";
             if (tabName === "login") {
@@ -214,34 +296,121 @@
             }
         }
 
-        // [NEW] Render the Customer Dashboard once authentication succeeds
+        // [NEW] Fetch all bank accounts for the logged-in customer from FastAPI
+        async function loadCustomerAccounts(customerId) {
+            accountsList.innerHTML = '<div class="empty-state">Loading accounts...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/accounts/customer/${customerId}`);
+                
+
+                const accounts = await response.json();
+
+                if (!response.ok) {
+                    accountsList.innerHTML = '<div class="empty-state">Failed to load accounts.</div>';
+                    return;
+                }
+
+                // [NEW] Show empty state if customer has not opened any bank account yet
+                if (accounts.length === 0) {
+                    accountsList.innerHTML = '<div class="empty-state">No bank accounts yet. Open your first account below!</div>';
+                    return;
+                }
+
+                // [NEW] Render each account card with Indian rupee formatting
+                accountsList.innerHTML = accounts.map(acc => {
+                    const formattedBalance = Number(acc.balance).toLocaleString("en-IN", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+                    return `
+                        <div class="account-card">
+                            <div>
+                                <div class="account-number">${acc.account_number}</div>
+                                <div class="account-meta">
+                                    <span class="badge">${acc.account_type}</span>
+                                    <span class="badge badge-active">${acc.status}</span>
+                                </div>
+                            </div>
+                            <div class="account-balance">₹${formattedBalance}</div>
+                        </div>
+                    `;
+                }).join("");
+            } catch (err) {
+                accountsList.innerHTML = '<div class="empty-state">Error connecting to accounts API.</div>';
+            }
+        }
+
         function showDashboard(customer) {
+            // [NEW] Store active customer object and reset old alerts
+            currentCustomer = customer;
+            dashboardMsg.style.display = "none";
+
             authSection.classList.add("hidden");
             dashboardSection.classList.remove("hidden");
             headerSubtitle.innerText = `Welcome back, ${customer.full_name}`;
 
             profileDetails.innerHTML = `
-                <strong>Customer ID:</strong> ${customer.customer_id}<br>
-                <strong>Full Name:</strong> ${customer.full_name}<br>
+                <strong>Customer ID:</strong> ${customer.customer_id} &nbsp;|&nbsp;
                 <strong>Email:</strong> ${customer.email}<br>
-                <strong>Phone:</strong> ${customer.phone}<br>
+                <strong>Phone:</strong> ${customer.phone} &nbsp;|&nbsp;
                 <strong>PAN:</strong> ${customer.pan_number || "Not Provided"}<br>
-                <strong>Role:</strong> <span class="badge">${customer.role}</span><br>
-                <strong>KYC Status:</strong> <span class="badge">${customer.kyc_status}</span>
+                <strong>Role:</strong> <span class="badge">${customer.role}</span> &nbsp;
+                <strong>KYC:</strong> <span class="badge">${customer.kyc_status}</span>
             `;
+
+            // [NEW] Immediately load this customer's live bank accounts and balances
+            loadCustomerAccounts(customer.customer_id);
         }
 
-        // [NEW] Clear saved session from localStorage and return to the Login screen
         function logoutCustomer() {
+            currentCustomer = null;
             localStorage.removeItem("loggedInCustomer");
             dashboardSection.classList.add("hidden");
             authSection.classList.remove("hidden");
+            dashboardMsg.style.display = "none";
             headerSubtitle.innerText = "Sign in or create your digital banking profile";
             switchTab("login");
             showMessage("success", "You have been logged out safely.");
         }
 
-        // [NEW] Handle Login Form submission and call FastAPI /customers/login
+        // [NEW] Handle Open New Bank Account form submission
+        openAccountForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            if (!currentCustomer) return;
+
+            const payload = {
+                customer_id: currentCustomer.customer_id,
+                account_type: document.getElementById("account_type").value,
+                initial_deposit: parseFloat(document.getElementById("initial_deposit").value) || 0
+            };
+
+            showDashboardMessage("", "Opening your bank account...");
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/accounts/open`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showDashboardMessage("success", `
+                        <strong>Account Opened Successfully!</strong><br>
+                        Account No: <strong>${data.account_number}</strong> (${data.account_type})
+                    `);
+                    // [NEW] Refresh the accounts list immediately so the new balance appears live
+                    loadCustomerAccounts(currentCustomer.customer_id);
+                } else {
+                    showDashboardMessage("error", `<strong>Error:</strong> ${data.detail || "Could not open account."}`);
+                }
+            } catch (err) {
+                showDashboardMessage("error", "Cannot connect to FastAPI server.");
+            }
+        });
+
         loginForm.addEventListener("submit", async function (event) {
             event.preventDefault();
 
@@ -262,7 +431,6 @@
                 const data = await response.json();
 
                 if (response.ok) {
-                    // [NEW] Save customer profile in browser storage so refresh keeps user logged in
                     localStorage.setItem("loggedInCustomer", JSON.stringify(data.customer));
                     loginForm.reset();
                     showDashboard(data.customer);
@@ -274,7 +442,6 @@
             }
         });
 
-        // Existing Registration Form handler (updated to use API_BASE_URL constant)
         registerForm.addEventListener("submit", async function (event) {
             event.preventDefault();
 
@@ -320,7 +487,6 @@
             }
         });
 
-        // [NEW] Auto-restore dashboard if the customer was already logged in before page refresh
         const savedCustomer = localStorage.getItem("loggedInCustomer");
         if (savedCustomer) {
             showDashboard(JSON.parse(savedCustomer));
